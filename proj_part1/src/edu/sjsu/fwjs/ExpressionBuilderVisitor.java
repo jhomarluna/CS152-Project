@@ -6,7 +6,7 @@ import java.util.List;
 import edu.sjsu.fwjs.parser.FeatherweightJavaScriptBaseVisitor;
 import edu.sjsu.fwjs.parser.FeatherweightJavaScriptParser;
 
-public class ExpressionBuilderVisitor extends FeatherweightJavaScriptBaseVisitor<Expression>{
+public class ExpressionBuilderVisitor extends FeatherweightJavaScriptBaseVisitor<Expression> {
     @Override
     public Expression visitProg(FeatherweightJavaScriptParser.ProgContext ctx) {
         List<Expression> stmts = new ArrayList<Expression>();
@@ -41,6 +41,122 @@ public class ExpressionBuilderVisitor extends FeatherweightJavaScriptBaseVisitor
     public Expression visitInt(FeatherweightJavaScriptParser.IntContext ctx) {
         int val = Integer.valueOf(ctx.INT().getText());
         return new ValueExpr(new IntVal(val));
+    }
+
+    @Override 
+    // Visits Boolean nodes
+    public Expression visitBool(FeatherweightJavaScriptParser.BoolContext ctx) {
+        boolean val = Boolean.valueOf(ctx.BOOL().getText());
+        return new ValueExpr(new BoolVal(val));
+    }
+
+    @Override
+    // Visits Null nodes
+    public Expression visitNull(FeatherweightJavaScriptParser.NullContext ctx) {
+        return new ValueExpr(new NullVal());
+    }
+
+    @Override
+    // Visits variable reference nodes
+    public Expression visitVarRef(FeatherweightJavaScriptParser.VarRefContext ctx) {
+        String name = ctx.ID().getText();
+        return new VarExpr(name);
+    }
+
+    @Override
+    // Visits variable declaration nodes
+    public Expression visitVarDecl(FeatherweightJavaScriptParser.VarDeclContext ctx) {
+        String name = ctx.ID().getText();
+        Expression exp = visit(ctx.expr());
+        return new VarDeclExpr(name, exp);
+    }
+
+    @Override
+    // Visits variable assignment nodes
+    public Expression visitVarAssign(FeatherweightJavaScriptParser.VarAssignContext ctx) {
+        String name = ctx.ID().getText();
+        Expression exp = visit(ctx.expr());
+        return new AssignExpr(name, exp);
+    }
+
+    @Override
+    public Expression visitAddSub(FeatherweightJavaScriptParser.AddSubContext ctx) {
+        Expression left = visit(ctx.expr(0));
+        Expression right = visit(ctx.expr(1));
+
+        Op op;
+        if (ctx.op.getText().equals("+")) {
+            op = Op.ADD;
+        } else {
+            op = Op.SUBTRACT;
+        }
+
+        return new BinOpExpr(op, left, right);
+    }
+
+    @Override
+    public Expression visitMulDivMod(FeatherweightJavaScriptParser.MulDivModContext ctx) {
+        Expression left = visit(ctx.expr(0));
+        Expression right = visit(ctx.expr(1));
+
+        Op op;
+
+        switch (ctx.op.getText()) {
+            case "*":
+                op = Op.MULTIPLY;
+                break;
+            case "/":
+                op = Op.DIVIDE;
+                break;
+            default:
+                op = Op.MOD;
+                break;
+        }
+
+        return new BinOpExpr(op, left, right);
+    }
+
+    @Override
+    public Expression visitCmp(FeatherweightJavaScriptParser.CmpContext ctx) {
+        Expression left = visit(ctx.expr(0));
+        Expression right = visit(ctx.expr(1));
+
+        Op op;
+
+        switch (ctx.op.getText()) {
+            case ">":
+                op = Op.GT;
+                break;
+            case ">=":
+                op = Op.GE;
+                break;
+            case "<":
+                op = Op.LT;
+                break;
+            case "<=":
+                op = Op.LE;
+                break;
+            default:
+                op = Op.EQ;
+                break;
+        }
+
+        return new BinOpExpr(op, left, right);
+    }
+
+    @Override
+    public Expression visitWhile(FeatherweightJavaScriptParser.WhileContext ctx) {
+        Expression cond = visit(ctx.expr());
+        Expression body = visit(ctx.block());
+
+        return new WhileExpr(cond, body);
+    }
+
+    @Override
+    public Expression visitPrint(FeatherweightJavaScriptParser.PrintContext ctx) {
+        Expression exp = visit(ctx.expr());
+
+        return new PrintExpr(exp);
     }
 
     @Override
