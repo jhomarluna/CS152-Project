@@ -191,4 +191,55 @@ public class ExpressionBuilderVisitor extends FeatherweightJavaScriptBaseVisitor
     public Expression visitSimpBlock(FeatherweightJavaScriptParser.SimpBlockContext ctx) {
         return visit(ctx.stat());
     }
+
+    @Override
+    public Expression visitEmptyStat(FeatherweightJavaScriptParser.EmptyStatContext ctx) {
+        return new ValueExpr(new NullVal());
+    }
+
+    @Override
+    public Expression visitFuncApp(FeatherweightJavaScriptParser.FuncAppContext ctx) {
+        Expression function = new VarExpr(ctx.ID().getText());
+        List<Expression> arguments = new ArrayList<Expression>();
+    
+        for (FeatherweightJavaScriptParser.ExprContext argument : ctx.expr()) {
+            arguments.add(visit(argument));
+        }
+    
+        return new FunctionAppExpr(function, arguments);
+    }
+
+    @Override
+    public Expression visitFuncDec(FeatherweightJavaScriptParser.FuncDecContext ctx) {
+        List<String> parameters = new ArrayList<String>();
+    
+        for (TerminalNode id : ctx.ID()) {
+            parameters.add(id.getText());
+        }
+    
+        return new FunctionDeclExpr(parameters, visit(ctx.block()));
+    }
+    
+    @Override
+    public Expression visitAssign(FeatherweightJavaScriptParser.AssignContext ctx) {
+        return new AssignExpr(ctx.ID().getText(), visit(ctx.expr()));
+    }
+    
+    @Override
+    public Expression visitRef(FeatherweightJavaScriptParser.RefContext ctx) {
+        return new VarExpr(ctx.ID().getText());
+    }
+    
+    private Expression listToSeqExp(List<Expression> expressions) {
+        if (expressions.isEmpty()) {
+            return new ValueExpr(new NullVal());
+        }
+    
+        Expression result = expressions.get(0);
+        for (int i = 1; i < expressions.size(); i++) {
+            result = new SeqExpr(result, expressions.get(i));
+        }
+    
+        return result;
+    }
 }
