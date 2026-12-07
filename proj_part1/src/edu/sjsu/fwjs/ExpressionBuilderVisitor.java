@@ -230,16 +230,4 @@ public class ExpressionBuilderVisitor extends FeatherweightJavaScriptBaseVisitor
         return new VarExpr(ctx.ID().getText());
     }
     
-    private Expression listToSeqExp(List<Expression> expressions) {
-        if (expressions.isEmpty()) {
-            return new ValueExpr(new NullVal());
-        }
-    
-        Expression result = expressions.get(0);
-        for (int i = 1; i < expressions.size(); i++) {
-            result = new SeqExpr(result, expressions.get(i));
-        }
-    
-        return result;
-    }
 }
